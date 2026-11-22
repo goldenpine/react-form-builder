@@ -10,6 +10,7 @@
   "width": "Larghezza",
   "height": "Altezza",
   "required": "Obbligatorio",
+  "internal-use-only": "Solo per uso interno",
   "read-only": "Sola lettura",
   "default-to-today": "Default oggi",
   "show-time-select": "Visualizza selettore orario",

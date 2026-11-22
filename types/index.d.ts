@@ -35,6 +35,7 @@ type BaseElement = {
     | "Camera";
   showDescription?: boolean;
   required: boolean;
+  internalUseOnly?: boolean;  
   canHaveAlternateForm: boolean;
   canHaveDisplayHorizontal: boolean;
   canHaveOptionCorrect: boolean;
@@ -151,6 +152,7 @@ export interface FormGeneratorOnSubmitParams {
 export interface FormGeneratorProps {
   form_action: string;
   form_method: string;
+  exclude_internal_use_fields?: boolean;
   action_name?: string;
   onBlur?: (info: FormGeneratorOnSubmitParams[]) => void;
   onSubmit?: (info: FormGeneratorOnSubmitParams[]) => void;

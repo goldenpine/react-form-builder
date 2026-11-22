@@ -401,6 +401,7 @@ class Toolbar extends React.Component {
       group_name: item.group_name,
       static: item.static,
       required: false,
+      internalUseOnly: false,
       showDescription: item.showDescription,
     });
 

@@ -1036,7 +1036,20 @@ export default class FormElementsEdit extends React.Component {
             </div>
           ) }
           <p className="form-text text-muted">Choose a field, operator, and value for each rule. Text matching is case-insensitive.</p>
-        </div>        
+        </div>
+        <div className="form-check mb-3">
+          <input
+            id="internal-use-only"
+            className="form-check-input"
+            type="checkbox"
+            checked={this.props.element.internalUseOnly === true}
+            value={true}
+            onChange={this.editElementProp.bind(this, 'internalUseOnly', 'checked')}
+          />
+          <label className="form-check-label" htmlFor="internal-use-only">
+            <IntlMessages id="internal-use-only" defaultMessage="Internal use only" />
+          </label>
+        </div>
       </div>
     );
   }

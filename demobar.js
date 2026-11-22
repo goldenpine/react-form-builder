@@ -138,6 +138,7 @@ export default class Demobar extends React.Component {
                   form_method="POST"
                   // skip_validations={true}
                   // skip_conditional_logic={true}
+                  // exclude_internal_use_fields={true}
                   // onSubmit={this._onSubmit}
                   variables={this.props.variables}
                   data={this.state.data}
@@ -164,7 +165,7 @@ export default class Demobar extends React.Component {
          * Also the default country should be set according to what users set in Property Editor, 
          * and this is why html_copy_mode={true} is set
          */}
-{/*         {true && (
+
          {true && (
           <div id="hmtl-copy" className={shortModalClass} style={{ display: 'none' }}>
             <div className="modal-dialog modal-lg">
@@ -179,6 +180,7 @@ export default class Demobar extends React.Component {
                   form_method="POST"
                   // skip_validations={true}
                   skip_conditional_logic={true}
+                  exclude_internal_use_fields={true}
                   html_copy_mode={true}
                   // onSubmit={this._onSubmit}
                   variables={this.props.variables}
@@ -201,7 +203,7 @@ export default class Demobar extends React.Component {
             </div>
           </div>
         )}
- */}
+
         {this.state.roPreviewVisible && (
           <div className={roModalClass}>
             <div className="modal-dialog modal-lg">
