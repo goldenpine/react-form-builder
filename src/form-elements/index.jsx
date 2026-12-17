@@ -2,7 +2,7 @@
 // eslint-disable-next-line max-classes-per-file
 import fetch from 'isomorphic-fetch';
 import { saveAs } from 'file-saver';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Select from 'react-select';
 import TomSelect from 'tom-select';
 import SignaturePad from 'react-signature-canvas';
@@ -263,8 +263,21 @@ const FloatingPlaceholderInput = ({
   // In the correspoding plain js file, the brwoser's autofill is detected by listening to 'animationstart' event with a specific animation name.
 
   // remove placeholder attribute from actual input to avoid duplicate text
-  const { placeholder: ignoredPlaceholder, ...restProps } =
+  const { placeholder: ignoredPlaceholder, ref: inputRef, ...restProps } =
     inputProps;
+  
+  // Fixed ref forwarding when this wrapper is used. 
+  // It now gives the DOM input ref to both the wrapper and its parent field, 
+  // so the edit flow can read existing text, email, and phone values 
+  // instead of collecting them as empty strings.  
+  const setInputRef = useCallback((element) => {
+    ref.current = element;
+    if (typeof inputRef === 'function') {
+      inputRef(element);
+    } else if (inputRef) {
+      inputRef.current = element;
+    }
+  }, [inputRef]);
 
   return (
     <FloatingPlaceholderWrapper
@@ -275,7 +288,7 @@ const FloatingPlaceholderInput = ({
     >
       <Tag
         {...restProps}
-        ref={ref}
+        ref={setInputRef}
         onChange={handleChange}
         onFocus={handleFocus}
         onBlur={handleBlur}
@@ -763,6 +776,12 @@ class InternationalPhoneNumber extends React.Component {
     });
   };
 
+  /*
+   * Use handleChange to notify the parent component of the new phone number value and metadata
+   * to replace native change events, which are not reliably dispatched with latest values. 
+   * InternationalPhoneNumber.handleChange() --> ReactForm.handleChange() in form.jsx
+   * --> ReactFormGenerator → handleFormChange() defined by where you use ReactFormGenerator, e.g. submission detail page in app.
+   */
   handleChange = (phone, metadata) => {
     const value = phone || '';
 
@@ -772,7 +791,6 @@ class InternationalPhoneNumber extends React.Component {
       },
       () => {
         //this.dispatchNativeChangeEvents();
-
         if (typeof this.props.handleChange === 'function') {
           this.props.handleChange({
             target: {
@@ -893,6 +911,10 @@ class InternationalPhoneNumber extends React.Component {
             <div
               ref={this.phoneWrapper}
               className="rfb-international-phone"
+               // Prevent the change event from bubbling up to the parent form,
+               // since we dispatch a custom change event with the latest normalized phone number in handleChange().
+              onChange={(event) => event.stopPropagation()}
+              onInput={(event) => event.stopPropagation()}
             >
               <PhoneInput
                 key={`${countriesKey}-${defaultCountry}`}
@@ -1057,6 +1079,17 @@ class Dropdown extends React.Component {
   }
 
   componentDidUpdate(prevProps) {
+    if (
+      this.tomSelect &&
+      prevProps.read_only !== this.props.read_only
+    ) {
+      if (this.props.read_only) {
+        this.tomSelect.disable();
+      } else {
+        this.tomSelect.enable();
+      }
+    }
+
     const includeEmptyOption =
       this.props.data.include_empty_option === true;
 

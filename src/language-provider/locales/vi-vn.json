@@ -10,6 +10,7 @@
   "width": "Độ rộng",
   "height": "Chiều cao",
   "required": "Bắt buộc nhập",
+  "internal-use-only": "Chỉ dành cho nội bộ",
   "read-only": "Chỉ đọc",
   "default-to-today": "Mặc định hôm nay",
   "show-time-select": "Hiển thị chọn thời gian",

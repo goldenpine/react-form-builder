@@ -10,6 +10,7 @@
   "width": "عرض",
   "height": "ارتفاع",
   "required": "الزامی",
+  "internal-use-only": "فقط برای استفاده داخلی",
   "read-only": "فقط خواندنی",
   "default-to-today": "پیش‌فرض به امروز",
   "show-time-select": "نمایش انتخاب زمان",

@@ -60,6 +60,16 @@ class ReactForm extends React.Component {
     return answers || {};
   }
 
+  _isInternalUseOnly(item, inheritedInternalUseOnly = false) {
+    if (inheritedInternalUseOnly === true) return true;
+    if (!item) return false;
+    return item.internalUseOnly === true;
+  }
+
+  _shouldExcludeInternalFields() {
+    return this.props.exclude_internal_use_fields === true;
+  }
+
   _getConfiguredDefault(item) {
     return (
       item.defaultValue ??
@@ -115,6 +125,8 @@ class ReactForm extends React.Component {
       $item.value = ref.inputField.current.state.rating;
     } else if (item.element === 'Tags') {
       $item.value = ref.inputField.current.state.value;
+    } else if (item.element === 'InternationalPhoneNumber') {
+      $item.value = ref.state.value;
     } else if (item.element === 'DatePicker') {
       $item.value = ref.state.value;
     } else if (item.element === 'Camera') {
@@ -211,6 +223,7 @@ class ReactForm extends React.Component {
     };
     if (!itemData.name) return null;
     const ref = this.inputs[item.field_name];
+    if (!ref) return null;
     if (item.element === 'Checkboxes' || item.element === 'RadioButtons') {
       const checked_options = [];
       item.options.forEach(option => {
@@ -221,7 +234,6 @@ class ReactForm extends React.Component {
       });
       itemData.value = checked_options;
     } else {
-      if (!ref) return null;
       itemData.value = this._getItemValue(item, ref, trimValue).value;
     }
     return itemData;
@@ -286,15 +298,17 @@ class ReactForm extends React.Component {
     }
   }
 
-  handleChange() {
-    // Call submit function on change
+  handleChange(event) {
     if (this.props.onChange) {
-      const { onChange } = this.props;
       const data = this._collectFormData(this.props.data, false);
-      onChange(data);
+      this.props.onChange(data);
     }
-    // re-render to apply conditional logic visibility
-    try { this.forceUpdate(); } catch (e) { /* ignore */ }
+
+    try {
+      this.forceUpdate();
+    } catch (e) {
+      console.error('forceUpdate failed:', e);
+    }
   }
 
   validateForm() {
@@ -454,6 +468,13 @@ class ReactForm extends React.Component {
   _isItemVisible(item) {
     if (!item) return false;
 
+    if (
+      this._shouldExcludeInternalFields()
+      && this._isInternalUseOnly(item)
+    ) {
+      return false;
+    }
+
     // First evaluate the item's own conditional logic.
     if (!this._evaluateCondition(item)) {
       return false;
@@ -467,6 +488,13 @@ class ReactForm extends React.Component {
 
       if (!parent) {
         break;
+      }
+
+      if (
+        this._shouldExcludeInternalFields()
+        && this._isInternalUseOnly(parent)
+      ) {
+        return false;
       }
 
       if (!this._evaluateCondition(parent)) {
@@ -490,13 +518,16 @@ class ReactForm extends React.Component {
       return this.getCustomElement(item);
     }
     const Input = FormElements[item.element];
+    const readOnly = this.props.read_only;
     return (<Input
       handleChange={this.handleChange}
       ref={c => this.inputs[item.field_name] = c}
       mutable={true}
-      key={`form_${item.id}`}
+      key={item.element === 'Dropdown' && item.searchable === true
+        ? `form_${item.id}-${readOnly}`
+        : `form_${item.id}`}
       data={item}
-      read_only={this.props.read_only}
+      read_only={readOnly}
       defaultValue={item.element === 'RadioButtons'
         ? this._optionsDefaultValue(item)
         : this._getDefaultValue(item)}
@@ -505,12 +536,26 @@ class ReactForm extends React.Component {
   }
 
   getContainerElement(item, Element) {
+    if (
+      this._shouldExcludeInternalFields()
+      && this._isInternalUseOnly(item)
+    ) {
+      return null;
+    }
+
     // When react-form-builder is used in a React app, adding a Fieldset to the canvas will cause the form to crash
     // because its childItems is undefined. So "|| []" is added to prevent the crash by using an empty array when it's undefined.
+    const containerIsInternal = this._isInternalUseOnly(item);
     const controls = (item.childItems || []).map(x => {
       if (!x) return <div>&nbsp;</div>;
       const child = this.getDataById(x);
       if (!child) return <div>&nbsp;</div>;
+      if (
+        this._shouldExcludeInternalFields()
+        && this._isInternalUseOnly(child, containerIsInternal)
+      ) {
+        return <div key={`empty_${x}`}>&nbsp;</div>;
+      }
       return this._evaluateCondition(child) ? this.getInputElement(child) : <div key={`empty_${x}`}>&nbsp;</div>;
     });
     return (<Element mutable={true} key={`form_${item.id}`} data={item} controls={controls} />);
@@ -579,7 +624,14 @@ class ReactForm extends React.Component {
     // For rendering, we only want to show items that are visible based on conditional logic.
     // We first check the top level elements, and then we check the child elements of any container elements (MultiColumnRow, TwoColumnRow, ThreeColumnRow, FieldSet).
     // so use the _evaluateCondition() in those two stpes instead of _isItemVisible() to avoid checking the parent containers again.
-    const items = data_items.filter(x => !x.parentId && this._evaluateCondition(x)).map(item => {
+    const items = data_items.filter(x => (
+      !x.parentId
+      && this._evaluateCondition(x)
+      && (
+        !this._shouldExcludeInternalFields()
+        || !this._isInternalUseOnly(x)
+      )
+    )).map(item => {
       if (!item) return null;
       switch (item.element) {
         case 'TextInput':

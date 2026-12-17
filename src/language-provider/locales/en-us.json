@@ -10,6 +10,7 @@
   "width": "Width",
   "height": "Height",
   "required": "Required",
+  "internal-use-only": "Internal use only",
   "read-only": "Read only",
   "default-to-today": "Default to Today",
   "show-time-select": "Show Time Select",
