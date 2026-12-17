@@ -7,6 +7,7 @@
 import React from 'react';
 import { EventEmitter } from 'fbemitter';
 import { injectIntl } from 'react-intl';
+import { defaultCountries, parseCountry } from 'react-international-phone';
 import FormValidator from './form-validator';
 import FormElements from './form-elements';
 import { TwoColumnRow, ThreeColumnRow, MultiColumnRow } from './multi-column';
@@ -17,6 +18,25 @@ import Registry from './stores/registry';
 const {
   Image, Checkboxes, Signature, Download, Camera, FileUpload,
 } = FormElements;
+
+function isCountryCallingCodeOnly(value, item) {
+  const normalizedValue = typeof value === 'string'
+    ? value.replace(/\s/g, '')
+    : '';
+  if (!normalizedValue) return false;
+
+  const allowedCountryCodes = Array.isArray(item.allow_countries) && item.allow_countries.length > 0
+    ? new Set(item.allow_countries.map(countryCode => String(countryCode).toLowerCase()))
+    : null;
+
+  return defaultCountries.some(countryData => {
+    const country = parseCountry(countryData);
+    return (
+      (!allowedCountryCodes || allowedCountryCodes.has(country.iso2.toLowerCase())) &&
+      normalizedValue === `+${country.dialCode}`
+    );
+  });
+}
 
 class ReactForm extends React.Component {
   form;
@@ -205,6 +225,14 @@ class ReactForm extends React.Component {
         const $item = this._getItemValue(item, ref);
         if (item.element === 'Rating') {
           if ($item.value === 0) {
+            invalid = true;
+          }
+        } else if (item.element === 'InternationalPhoneNumber') {
+          if (
+            typeof $item.value !== 'string' ||
+            $item.value.trim().length < 1 ||
+            isCountryCallingCodeOnly($item.value, item)
+          ) {
             invalid = true;
           }
         } else if ($item.value === undefined || $item.value.length < 1) {
