@@ -347,17 +347,20 @@ class ReactForm extends React.Component {
         }
       }
 
-      if (item.element === 'PhoneNumber') {
+      if (item.element === 'PhoneNumber' || item.element === 'InternationalPhoneNumber' ) {
         const ref = this.inputs[item.field_name];
         const phoneValue = this._getItemValue(item, ref).value;
+        //enforcing E.164 formatting
         if (phoneValue) {
-          const validatePhone = (phone) => phone.match(
-            // eslint-disable-next-line no-useless-escape
-            /^[+]?(1\-|1\s|1|\d{3}\-|\d{3}\s|)?((\(\d{3}\))|\d{3})(\-|\s)?(\d{3})(\-|\s)?(\d{4})$/g
-          );
-          const checkPhone = validatePhone(phoneValue);
-          if (!checkPhone) {
-            errors.push(`${item.label} ${intl.formatMessage({ id: 'message.invalid-phone-number' })}`);
+          const validatePhone = (phone) =>
+            /^\+[1-9]\d{0,14}$/.test(phone);
+
+          if (!validatePhone(phoneValue)) {
+            errors.push(
+              `${item.label} ${intl.formatMessage({
+                id: 'message.invalid-phone-number'
+              })}`
+            );
           }
         }
       }
